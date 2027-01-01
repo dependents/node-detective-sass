@@ -1,5 +1,4 @@
 import { debuglog } from 'node:util';
-import Walker from 'node-source-walk';
 import sass from 'gonzales-pe';
 
 const debug = debuglog('detective-sass');
@@ -16,21 +15,22 @@ export default function detective(content, options = {}) {
   if (content === undefined) throw new Error('content not given');
   if (typeof content !== 'string') throw new Error('content is not a string');
 
-  let ast = {};
+  let ast;
 
   try {
     debug('content: %s', content);
     ast = sass.parse(content, { syntax: 'sass' });
   } catch(error) {
     debug('parse error: %s', error.message);
+    detective.ast = {};
+    return [];
   }
 
   detective.ast = ast;
 
-  const walker = new Walker();
   const dependencies = [];
 
-  walker.walk(ast, node => {
+  ast.traverse(node => {
     if (isImportStatement(node)) {
       dependencies.push(...extractDependencies(node, ['string', 'ident']));
       return;
