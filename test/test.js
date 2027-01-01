@@ -33,7 +33,7 @@ errorSuite('does not throw on broken syntax', () => {
 });
 
 errorSuite('supplies an empty object as the "parsed" ast when there is a parse error', () => {
-  detective('|');
+  test('|', []);
   assert.equal(detective.ast, {});
 });
 
@@ -41,9 +41,21 @@ errorSuite.run();
 
 const sassSuite = suite('sass');
 
-sassSuite('dangles the parsed AST', () => {
-  detective('@import "_foo.sass";');
-  assert.ok(detective.ast);
+sassSuite('exposes the parsed AST without circular references', () => {
+  test('@import "_foo.sass"', ['_foo.sass']);
+  assert.is(detective.ast.type, 'stylesheet');
+  assert.not.throws(() => JSON.stringify(detective.ast));
+});
+
+sassSuite('preserves nested imports, duplicate paths and URL order', () => {
+  const source = `@import "a", "b"
+.card
+  background: url(icon.png)
+  @import "nested"
+@import "a"`;
+
+  test(source, ['a', 'b', 'nested', 'a']);
+  test(source, ['a', 'b', 'icon.png', 'nested', 'a'], { url: true });
 });
 
 sassSuite('returns the dependencies of the given .sass file content', () => {
